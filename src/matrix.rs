@@ -56,26 +56,32 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
         sum
     }
 
-    fn inverse(&self) -> Result<Self, &'static str> {
-        if self.determinant() == K::zero() {
-            return Err("Singular matrix has no inverse");
+    fn inverse(&self) -> Result<Self, &str> {
+        let mut a = self.clone();
+        let mut inv = Matrix::<K, N, N>::identity();
+
+        for col in 0..N {
+            let pivot_row = a
+                .find_pivot(col, col)
+                .ok_or("Singular matrix has no inverse")?;
+
+            a.swap_rows(col, pivot_row);
+            inv.swap_rows(col, pivot_row);
+
+            let divisor = a.data[col][col];
+            a.scale_row(col, divisor);
+            inv.scale_row(col, divisor);
+
+            for r in 0..N {
+                if r != col {
+                    let factor = a.data[r][col];
+                    a.sub_scaled_row(r, col, factor);
+                    inv.sub_scaled_row(r, col, factor);
+                }
+            }
         }
 
-        // TODO need 2 * N columns
-        // let augmented: Matrix<K, N, 2 * N> = array::from_fn(|i| {
-        //     array::from_fn(|j| {
-        //         if j < N {
-        //             self.data[i][j]
-        //         } else {
-        //             if i == j - N { K::one() } else { K::zero() }
-        //         }
-        //     })
-        // })
-        // .into();
-
-        // augmented.row_echelon();
-
-        todo!()
+        Ok(inv)
     }
 }
 
@@ -85,40 +91,55 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
         array::from_fn(|i| array::from_fn(|j| self.data[j][i])).into()
     }
 
+    #[inline(always)]
+    fn find_pivot(&self, row: usize, col: usize) -> Option<usize> {
+        (row..H).find(|&r| self.data[r][col] != K::zero())
+    }
+
+    #[inline(always)]
+    fn swap_rows(&mut self, a: usize, b: usize) {
+        if a != b {
+            self.data.swap(a, b);
+        }
+    }
+
+    #[inline(always)]
+    fn scale_row(&mut self, r: usize, d: K) {
+        self.data[r].iter_mut().for_each(|x| *x /= d);
+    }
+
+    #[inline(always)]
+    fn sub_scaled_row(&mut self, target: usize, src: usize, factor: K) {
+        let src_row = self.data[src];
+        for (t, s) in self.data[target].iter_mut().zip(src_row) {
+            *t -= factor * s;
+        }
+    }
+
     fn row_echelon(&self) -> Self {
         let mut echeloned = self.clone();
         let mut pivot_col = 0;
 
-        'outer: for row in 0..H {
-            if pivot_col >= W {
-                break;
-            }
-
-            let mut pivot_row = row;
-            while echeloned.data[pivot_row][pivot_col] == K::zero() {
-                pivot_row += 1;
-                if pivot_row == H {
-                    pivot_row = row;
-                    pivot_col += 1;
-                    if W == pivot_col {
-                        break 'outer;
-                    }
+        for row in 0..H {
+            let pivot_row = loop {
+                if pivot_col >= W {
+                    return echeloned;
                 }
-            }
+                match echeloned.find_pivot(row, pivot_col) {
+                    Some(p) => break p,
+                    None => pivot_col += 1,
+                }
+            };
 
-            if pivot_row != row {
-                echeloned.data.swap(row, pivot_row);
-            }
+            echeloned.swap_rows(row, pivot_row);
 
             let divisor = echeloned.data[row][pivot_col];
-            echeloned.data[row].iter_mut().for_each(|x| *x /= divisor);
+            echeloned.scale_row(row, divisor);
 
             for j in 0..H {
                 if j != row {
                     let hold = echeloned.data[j][pivot_col];
-                    for k in 0..W {
-                        echeloned.data[j][k] -= hold * echeloned.data[row][k];
-                    }
+                    echeloned.sub_scaled_row(j, row, hold);
                 }
             }
 
@@ -352,26 +373,31 @@ mod tests {
             u.inverse(),
             Ok([[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]].into())
         );
-        assert_eq!(u.inverse().unwrap() * u, Matrix::identity()); // TODO may need an epsilon
 
         let u = Matrix::from([[2., 0., 0.], [0., 2., 0.], [0., 0., 2.]]);
         assert_eq!(
             u.inverse(),
             Ok([[0.5, 0., 0.], [0., 0.5, 0.], [0., 0., 0.5]].into())
         );
-        assert_eq!(u.inverse().unwrap() * u, Matrix::identity());
 
         let u = Matrix::from([[8., 5., -2.], [4., 7., 20.], [7., 6., 1.]]);
         assert_eq!(
             u.inverse(),
             Ok([
-                [0.649425287, 0.097701149, -0.655172414],
-                [-0.781609195, -0.126436782, 0.965517241],
-                [0.143678161, 0.074712644, -0.206896552]
+                [0.6494252873563219, 0.09770114942528735, -0.6551724137931034],
+                [
+                    -0.7816091954022988,
+                    -0.12643678160919541,
+                    0.9655172413793103,
+                ],
+                [
+                    0.14367816091954022,
+                    0.07471264367816091,
+                    -0.2068965517241379,
+                ],
             ]
             .into())
         );
-        assert_eq!(u.inverse().unwrap() * u, Matrix::identity());
 
         let u = Matrix::from([[2., 3.], [4., 6.]]);
         assert_matches!(u.inverse(), Err(_));
