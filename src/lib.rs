@@ -3,6 +3,8 @@ mod vector;
 
 use std::{fmt::Debug, iter::Sum, ops::*};
 
+use crate::matrix::Matrix;
+
 pub trait Abs {
     fn abs(self) -> Self;
 }
@@ -113,6 +115,13 @@ impl_traits!(f32, f64); // TODO complex <T: Field> and prime field
 #[allow(dead_code)]
 fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
     u * (1. - t) + v * t
+}
+
+fn projection(fov: f32, ratio: f32, near: f32, far: f32) -> Matrix<f32, 4, 4> {
+    let r = Matrix::<f32, 4, 4>::ONE;
+    let t = Matrix::<f32, 4, 4>::ONE;
+    let v = r * t;
+    todo!()
 }
 
 #[cfg(test)]

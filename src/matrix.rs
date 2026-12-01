@@ -2,8 +2,8 @@ use std::array;
 use std::fmt::Display;
 use std::ops::*;
 
-use crate::Field;
 use crate::vector::Vector;
+use crate::{Field, One, Zero};
 
 #[allow(dead_code)]
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -13,10 +13,6 @@ pub struct Matrix<K: Field, const H: usize, const W: usize> {
 
 #[allow(dead_code)]
 impl<K: Field, const N: usize> Matrix<K, N, N> {
-    fn identity() -> Self {
-        array::from_fn(|row| array::from_fn(|col| if row == col { K::ONE } else { K::ZERO })).into()
-    }
-
     fn trace(&self) -> K {
         (0..N).map(|i| self.data[i][i]).sum()
     }
@@ -57,7 +53,7 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
 
     fn inverse(&self) -> Result<Self, &str> {
         let mut a = self.clone();
-        let mut inv = Matrix::<K, N, N>::identity();
+        let mut inv = Matrix::<K, N, N>::ONE;
 
         for col in 0..N {
             let pivot_row = a
@@ -155,6 +151,24 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
             .filter(|row| row.iter().any(|x| !x.is_zero()))
             .count()
     }
+}
+
+impl<K: Field, const H: usize, const W: usize> Zero for Matrix<K, H, W> {
+    const ZERO: Self = Self {
+        data: [[K::ZERO; W]; H],
+    };
+}
+
+impl<K: Field, const N: usize> One for Matrix<K, N, N> {
+    const ONE: Self = {
+        let mut data = [[K::ZERO; N]; N];
+        let mut i = 0;
+        while i < N {
+            data[i][i] = K::ONE;
+            i += 1;
+        }
+        Self { data }
+    };
 }
 
 impl<K: Field, const H: usize, const W: usize> Add for Matrix<K, H, W> {

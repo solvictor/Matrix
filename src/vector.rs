@@ -2,7 +2,7 @@ use std::array;
 use std::fmt::Display;
 use std::{fmt::Debug, ops::*};
 
-use crate::Field;
+use crate::{Field, Zero};
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Vector<K: Field, const N: usize> {
@@ -60,6 +60,10 @@ impl<K: Field, const N: usize> Vector<K, N> {
             .max_by(|&a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
             .unwrap_or(0.)
     }
+}
+
+impl<K: Field, const N: usize> Zero for Vector<K, N> {
+    const ZERO: Self = Self { data: [K::ZERO; N] };
 }
 
 impl<K: Field, const N: usize> From<[K; N]> for Vector<K, N> {
