@@ -14,8 +14,7 @@ pub struct Matrix<K: Field, const H: usize, const W: usize> {
 #[allow(dead_code)]
 impl<K: Field, const N: usize> Matrix<K, N, N> {
     fn identity() -> Self {
-        array::from_fn(|row| array::from_fn(|col| if row == col { K::one() } else { K::zero() }))
-            .into()
+        array::from_fn(|row| array::from_fn(|col| if row == col { K::ONE } else { K::ZERO })).into()
     }
 
     fn trace(&self) -> K {
@@ -25,10 +24,10 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
     fn determinant(&self) -> K {
         let mut c = [0; N];
         let mut perm: [usize; N] = array::from_fn(|i| i);
-        let mut parity = K::one();
+        let mut parity = K::ONE;
         let mut sum = (0..N)
             .map(|i| self.data[perm[i]][i])
-            .fold(K::one(), |product, value| product * value);
+            .fold(K::ONE, |product, value| product * value);
 
         let mut i = 0;
         while i < N {
@@ -44,7 +43,7 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
                 sum += parity
                     * (0..N)
                         .map(|i| self.data[perm[i]][i])
-                        .fold(K::one(), |product, value| product * value);
+                        .fold(K::ONE, |product, value| product * value);
 
                 c[i] += 1;
                 i = 0;
@@ -93,7 +92,7 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
 
     #[inline(always)]
     fn find_pivot(&self, row: usize, col: usize) -> Option<usize> {
-        (row..H).find(|&r| self.data[r][col] != K::zero())
+        (row..H).find(|&r| !self.data[r][col].is_zero())
     }
 
     #[inline(always)]
@@ -147,6 +146,14 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
         }
 
         echeloned
+    }
+
+    fn rank(&self) -> usize {
+        self.row_echelon()
+            .data
+            .iter()
+            .filter(|row| row.iter().any(|x| !x.is_zero()))
+            .count()
     }
 }
 
@@ -401,5 +408,17 @@ mod tests {
 
         let u = Matrix::from([[2., 3.], [4., 6.]]);
         assert_matches!(u.inverse(), Err(_));
+    }
+
+    #[test]
+    fn test_matrix_rank() {
+        let u = Matrix::from([[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]);
+        assert_eq!(u.rank(), 3);
+
+        let u = Matrix::from([[1., 2., 0., 0.], [2., 4., 0., 0.], [-1., 2., 1., 1.]]);
+        assert_eq!(u.rank(), 2);
+
+        let u = Matrix::from([[8., 5., -2.], [4., 7., 20.], [7., 6., 1.], [21., 18., 7.]]);
+        assert_eq!(u.rank(), 3);
     }
 }

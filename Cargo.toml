@@ -6,4 +6,4 @@ edition = "2024"
 [dependencies]
 
 [lints.clippy]
-excessive_precision = "allow"
+

@@ -210,7 +210,7 @@ mod tests {
 
         let u = Vector::from([1., 2., 3.]);
         let v = Vector::from([4., 5., 6.]);
-        assert_eq!(angle_cos(&u, &v), 0.974631846);
+        assert_eq!(angle_cos(&u, &v), 0.97463185);
     }
 
     #[test]

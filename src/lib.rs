@@ -11,12 +11,16 @@ pub trait Sqrt {
     fn sqrt(self) -> Self;
 }
 
-pub trait Zero {
-    fn zero() -> Self;
+pub trait Zero: PartialEq + Sized {
+    const ZERO: Self;
+
+    fn is_zero(&self) -> bool {
+        *self == Self::ZERO
+    }
 }
 
 pub trait One {
-    fn one() -> Self;
+    const ONE: Self;
 }
 
 pub trait Field:
@@ -89,15 +93,11 @@ macro_rules! impl_traits {
             }
 
             impl Zero for $t {
-                fn zero() -> Self {
-                    0.
-                }
+                const ZERO: Self = 0.;
             }
 
             impl One for $t {
-                fn one() -> Self {
-                    1.
-                }
+                const ONE: Self = 1.;
             }
         )+
     };
@@ -108,6 +108,7 @@ impl_traits!(f32, f64); // TODO complex <T: Field> and prime field
 // TODO Test mains
 // TODO commutative operations (at least Mul)
 // TODO Remove dead code (will be used by mains)
+// TODO use num_complex::{Complex32 as c32, Complex64 as c64};
 
 #[allow(dead_code)]
 fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
