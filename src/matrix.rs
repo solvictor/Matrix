@@ -216,6 +216,14 @@ impl<K: Field, const H: usize, const N: usize, const W: usize> Mul<Matrix<K, N, 
     }
 }
 
+impl<K: Field, const H: usize, const W: usize> Index<(usize, usize)> for Matrix<K, H, W> {
+    type Output = K;
+
+    fn index(&self, (y, x): (usize, usize)) -> &Self::Output {
+        &self.data[y][x]
+    }
+}
+
 impl<K: Field, const H: usize, const W: usize> From<[[K; W]; H]> for Matrix<K, H, W> {
     fn from(value: [[K; W]; H]) -> Self {
         Self { data: value }

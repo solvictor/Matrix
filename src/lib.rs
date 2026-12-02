@@ -117,11 +117,20 @@ fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
     u * (1. - t) + v * t
 }
 
-fn projection(fov: f32, ratio: f32, near: f32, far: f32) -> Matrix<f32, 4, 4> {
-    let r = Matrix::<f32, 4, 4>::ONE;
-    let t = Matrix::<f32, 4, 4>::ONE;
-    let v = r * t;
-    todo!()
+pub fn projection(fov: f32, ratio: f32, near: f32, far: f32) -> Matrix<f32, 4, 4> {
+    let fov = (fov.to_radians() / 2.).tan();
+    [
+        [1. / (ratio * fov), 0., 0., 0.],
+        [0., 1. / fov, 0., 0.],
+        [
+            0.,
+            0.,
+            (near + far) / (near - far),
+            (2. * near * far) / (near - far),
+        ],
+        [0., 0., -1., 0.],
+    ]
+    .into()
 }
 
 #[cfg(test)]
