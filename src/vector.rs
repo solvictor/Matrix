@@ -34,29 +34,25 @@ impl<K: Field, const N: usize> Mul<K> for Vector<K, N> {
 }
 
 impl<K: Field, const N: usize> Vector<K, N> {
-    fn dot(&self, v: &Self) -> f64 {
-        self.data
-            .iter()
-            .zip(&v.data)
-            .map(|(&a, &b)| (a * b).into())
-            .sum()
+    fn dot(&self, v: &Self) -> K {
+        self.data.iter().zip(&v.data).map(|(&a, &b)| a * b).sum()
     }
 
     // TODO Complex numbers compatibility for norms
     #[allow(dead_code)]
     fn norm_1(&self) -> f64 {
-        self.data.iter().map(|&x| x.into().abs()).sum()
+        self.data.iter().map(|&x| x.abs()).sum()
     }
 
     fn norm(&self) -> f64 {
-        self.data.iter().map(|&x| x * x).sum::<K>().into().sqrt()
+        self.data.iter().map(|&x| x.abs_sqr()).sum::<f64>().sqrt()
     }
 
     #[allow(dead_code)]
     fn norm_inf(&self) -> f64 {
         self.data
             .iter()
-            .map(|&x| x.into().abs())
+            .map(|&x| x.abs())
             .max_by(|&a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
             .unwrap_or(0.)
     }

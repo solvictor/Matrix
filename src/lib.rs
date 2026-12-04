@@ -1,12 +1,14 @@
+mod complex;
 mod matrix;
 mod vector;
 
+use crate::matrix::Matrix;
 use std::{fmt::Debug, iter::Sum, ops::*};
 
-use crate::matrix::Matrix;
-
 pub trait Abs {
-    fn abs(self) -> Self;
+    fn abs_sqr(self) -> f64;
+
+    fn abs(self) -> f64;
 }
 
 pub trait Sqrt {
@@ -44,8 +46,6 @@ pub trait Field:
     + Sqrt
     + Zero
     + One
-    + Into<f64>
-    + Default
     + Debug
     + PartialEq
     + PartialOrd
@@ -69,8 +69,6 @@ impl<
         + Sqrt
         + Zero
         + One
-        + Into<f64>
-        + Default
         + Debug
         + PartialEq
         + PartialOrd
@@ -83,8 +81,12 @@ macro_rules! impl_traits {
     ( $($t:ty),+ ) => {
         $(
             impl Abs for $t {
-                fn abs(self) -> Self {
-                    <$t>::abs(self)
+                fn abs_sqr(self) -> f64 {
+                    (self * self) as f64
+                }
+
+                fn abs(self) -> f64 {
+                    <$t>::abs(self) as f64
                 }
             }
 
@@ -133,6 +135,7 @@ pub fn projection(fov: f32, ratio: f32, near: f32, far: f32) -> Matrix<f32, 4, 4
     .into()
 }
 
+// TODO proection tests
 #[cfg(test)]
 mod tests {
     use crate::{matrix::Matrix, vector::Vector};
