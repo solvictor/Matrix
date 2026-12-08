@@ -5,16 +5,6 @@ mod vector;
 use crate::matrix::Matrix;
 use std::{fmt::Debug, iter::Sum, ops::*};
 
-pub trait Abs {
-    fn abs_sqr(self) -> f64;
-
-    fn abs(self) -> f64;
-}
-
-pub trait Sqrt {
-    fn sqrt(self) -> Self;
-}
-
 pub trait Zero: PartialEq + Sized {
     const ZERO: Self;
 
@@ -25,6 +15,10 @@ pub trait Zero: PartialEq + Sized {
 
 pub trait One {
     const ONE: Self;
+}
+
+pub trait Sqrt {
+    fn sqrt(self) -> Self;
 }
 
 pub trait Field:
@@ -42,60 +36,26 @@ pub trait Field:
     + Div
     + Neg<Output = Self>
     + Sum<Self>
-    + Abs
-    + Sqrt
     + Zero
     + One
+    + Sqrt
     + Debug
     + PartialEq
     + PartialOrd
     + Copy
 {
+    type Real: Zero + Mul<Output = Self::Real> + Div<Output = Self::Real> + Sum + Sqrt + PartialOrd;
+
+    fn abs_sqr(self) -> Self::Real;
+
+    fn abs(self) -> Self::Real;
+
+    fn real_part(self) -> Self::Real;
 }
 
-// Implement it on any type that already can
-impl<
-    T: Add<Output = T>
-        + AddAssign
-        + Sub<Output = T>
-        + SubAssign
-        + Mul<Output = T>
-        + MulAssign
-        + Div<Output = T>
-        + DivAssign
-        + Neg<Output = T>
-        + Sum<T>
-        + Abs
-        + Sqrt
-        + Zero
-        + One
-        + Debug
-        + PartialEq
-        + PartialOrd
-        + Copy,
-> Field for T
-{
-}
-
-macro_rules! impl_traits {
+macro_rules! impl_field {
     ( $($t:ty),+ ) => {
         $(
-            impl Abs for $t {
-                fn abs_sqr(self) -> f64 {
-                    (self * self) as f64
-                }
-
-                fn abs(self) -> f64 {
-                    <$t>::abs(self) as f64
-                }
-            }
-
-            impl Sqrt for $t {
-                fn sqrt(self) -> Self {
-                    <$t>::sqrt(self)
-                }
-            }
-
             impl Zero for $t {
                 const ZERO: Self = 0.;
             }
@@ -103,11 +63,33 @@ macro_rules! impl_traits {
             impl One for $t {
                 const ONE: Self = 1.;
             }
+
+            impl Sqrt for $t {
+                fn sqrt(self) -> Self {
+                    self.sqrt()
+                }
+            }
+
+            impl Field for $t {
+                type Real = $t;
+
+                fn abs_sqr(self) -> Self::Real {
+                    self * self
+                }
+
+                fn abs(self) -> Self::Real {
+                    self.abs()
+                }
+
+                fn real_part(self) -> Self::Real {
+                    self
+                }
+            }
         )+
     };
 }
 
-impl_traits!(f32, f64); // TODO complex <T: Field> and prime field
+impl_field!(f32, f64); // TODO complex <T: Field> and prime field
 
 // TODO Test mains
 // TODO commutative operations (at least Mul)

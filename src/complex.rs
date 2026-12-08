@@ -1,10 +1,12 @@
-use crate::{Abs, One, Sqrt, Zero};
 use std::{
     iter::Sum,
     ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };
 
-// TODO Test for complex + for each exercices
+use crate::{Field, One, Sqrt, Zero};
+
+// TODO Test for complex + for each exercices + f32
+#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq, PartialOrd, Debug)]
 struct Complex64 {
     re: f64,
@@ -19,16 +21,6 @@ impl One for Complex64 {
     const ONE: Self = Self { re: 1.0, im: 0.0 };
 }
 
-impl Abs for Complex64 {
-    fn abs_sqr(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-}
-
 impl Sqrt for Complex64 {
     fn sqrt(self) -> Self {
         let modulus = self.abs();
@@ -36,6 +28,22 @@ impl Sqrt for Complex64 {
             re: ((modulus + self.re) / 2.).sqrt(),
             im: self.im.signum() * ((modulus - self.re) / 2.).sqrt(),
         }
+    }
+}
+
+impl Field for Complex64 {
+    type Real = f64;
+
+    fn abs_sqr(self) -> Self::Real {
+        self.re * self.re + self.im * self.im
+    }
+
+    fn abs(self) -> Self::Real {
+        self.re.hypot(self.im)
+    }
+
+    fn real_part(self) -> Self::Real {
+        self.re
     }
 }
 

@@ -1,8 +1,7 @@
+use crate::{Field, Sqrt as _, Zero};
 use std::array;
 use std::fmt::Display;
 use std::{fmt::Debug, ops::*};
-
-use crate::{Field, Zero};
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Vector<K: Field, const N: usize> {
@@ -40,21 +39,25 @@ impl<K: Field, const N: usize> Vector<K, N> {
 
     // TODO Complex numbers compatibility for norms
     #[allow(dead_code)]
-    fn norm_1(&self) -> f64 {
+    fn norm_1(&self) -> K::Real {
         self.data.iter().map(|&x| x.abs()).sum()
     }
 
-    fn norm(&self) -> f64 {
-        self.data.iter().map(|&x| x.abs_sqr()).sum::<f64>().sqrt()
+    fn norm(&self) -> K::Real {
+        self.data
+            .iter()
+            .map(|&x| x.abs_sqr())
+            .sum::<K::Real>()
+            .sqrt()
     }
 
     #[allow(dead_code)]
-    fn norm_inf(&self) -> f64 {
+    fn norm_inf(&self) -> K::Real {
         self.data
             .iter()
             .map(|&x| x.abs())
-            .max_by(|&a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
-            .unwrap_or(0.)
+            .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+            .unwrap_or(K::Real::ZERO)
     }
 }
 
@@ -88,15 +91,15 @@ fn linear_combination<K: Field, const N: usize>(u: &[Vector<K, N>], coefs: &[K])
 }
 
 #[allow(dead_code)]
-fn angle_cos<K: Field, const N: usize>(u: &Vector<K, N>, v: &Vector<K, N>) -> f32 {
+fn angle_cos<K: Field, const N: usize>(u: &Vector<K, N>, v: &Vector<K, N>) -> K::Real {
     let norm_u = u.norm();
     let norm_v = v.norm();
 
-    if norm_u == 0.0 || norm_v == 0.0 {
+    if norm_u == K::Real::ZERO || norm_v == K::Real::ZERO {
         panic!("One or both vectors are zero");
     }
 
-    (u.dot(v) / (norm_u * norm_v)) as f32
+    u.dot(v).real_part() / (norm_u * norm_v)
 }
 
 #[allow(dead_code)]
