@@ -85,9 +85,7 @@ fn linear_combination<K: Field, const N: usize>(u: &[Vector<K, N>], coefs: &[K])
         "Number of vectors and coefficients must match"
     );
 
-    Vector::from(array::from_fn(|i| {
-        u.iter().zip(coefs).map(|(v, &c)| v.data[i] * c).sum()
-    }))
+    array::from_fn(|i| u.iter().zip(coefs).map(|(v, &c)| v.data[i] * c).sum()).into()
 }
 
 #[allow(dead_code)]
