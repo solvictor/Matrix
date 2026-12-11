@@ -279,7 +279,10 @@ mod tests {
     fn test_complex_division() {
         let one_plus_i = Complex64::new(1., 1.);
         assert_eq!(one_plus_i / one_plus_i, Complex64::ONE);
-        assert_eq!(Complex64::ONE / Complex64::new(0., 1.), Complex64::new(0., -1.));
+        assert_eq!(
+            Complex64::ONE / Complex64::new(0., 1.),
+            Complex64::new(0., -1.)
+        );
 
         let c = Complex64::new(3., 2.);
         let d = Complex64::new(5., -3.);

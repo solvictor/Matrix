@@ -83,7 +83,7 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
 #[allow(dead_code)]
 impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
     fn transpose(&self) -> Matrix<K, W, H> {
-        array::from_fn(|i| array::from_fn(|j| self.data[j][i])).into()
+        array::from_fn(|i| array::from_fn(|j| self.data[j][i].conj())).into()
     }
 
     #[inline(always)]
@@ -449,13 +449,23 @@ mod tests {
         use crate::{Complex32, Complex64};
 
         let i = Complex64::new(0., 1.);
-        let a = Matrix::from([[Complex64::ONE, i], [Complex64::ZERO, Complex64::new(2., 0.)]]);
-        let b = Matrix::from([[Complex64::new(1., 1.), Complex64::ZERO], [i, Complex64::ONE]]);
+        let a = Matrix::from([
+            [Complex64::ONE, i],
+            [Complex64::ZERO, Complex64::new(2., 0.)],
+        ]);
+        let b = Matrix::from([
+            [Complex64::new(1., 1.), Complex64::ZERO],
+            [i, Complex64::ONE],
+        ]);
 
         assert_eq!(a.trace(), Complex64::new(3., 0.));
         assert_eq!(
             a.transpose(),
-            Matrix::from([[Complex64::ONE, Complex64::ZERO], [i, Complex64::new(2., 0.)]])
+            [
+                [Complex64::ONE, Complex64::ZERO],
+                [-i, Complex64::new(2., 0.)]
+            ]
+            .into()
         );
         assert_eq!(a.determinant(), Complex64::new(2., 0.));
         assert_eq!(a.rank(), 2);
@@ -467,12 +477,15 @@ mod tests {
         let prod = b * inv_b;
         for r in 0..2 {
             for c in 0..2 {
-                let expected = if r == c { Complex64::ONE } else { Complex64::ZERO };
+                let expected = if r == c {
+                    Complex64::ONE
+                } else {
+                    Complex64::ZERO
+                };
                 assert_approx_eq!(prod[(r, c)], expected, 1e-12);
             }
         }
 
-        // Complex32 matrix row_echelon & singular inverse
         let s = Matrix::from([
             [Complex32::new(1., 1.), Complex32::new(2., 2.)],
             [Complex32::new(2., 2.), Complex32::new(4., 4.)],

@@ -241,14 +241,11 @@ mod tests {
         assert_eq!(u.norm_inf(), 5.);
 
         let v = Vector::from([i, Complex64::new(1., 1.)]);
-        // -1 + (1 + i)^2
-
         assert_eq!(v.dot(&v), Complex64::new(3., 0.));
         assert_approx_eq!(angle_cos(&v, &v), 1.0, 1e-12);
 
         let a = Vector::from([Complex64::ONE, i]);
         let b = Vector::from([Complex64::ONE, -i]);
-        // Hermitian dot: 1*conj(1) + i*conj(-i) = 1 + i*i = 0
         assert_eq!(a.dot(&b), Complex64::ZERO);
         assert_eq!(angle_cos(&a, &b), 0.0);
 
