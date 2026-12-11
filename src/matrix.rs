@@ -443,4 +443,41 @@ mod tests {
         let u = Matrix::from([[8., 5., -2.], [4., 7., 20.], [7., 6., 1.], [21., 18., 7.]]);
         assert_eq!(u.rank(), 3);
     }
+
+    #[test]
+    fn test_complex_matrix() {
+        use crate::{Complex32, Complex64};
+
+        let i = Complex64::new(0., 1.);
+        let a = Matrix::from([[Complex64::ONE, i], [Complex64::ZERO, Complex64::new(2., 0.)]]);
+        let b = Matrix::from([[Complex64::new(1., 1.), Complex64::ZERO], [i, Complex64::ONE]]);
+
+        assert_eq!(a.trace(), Complex64::new(3., 0.));
+        assert_eq!(
+            a.transpose(),
+            Matrix::from([[Complex64::ONE, Complex64::ZERO], [i, Complex64::new(2., 0.)]])
+        );
+        assert_eq!(a.determinant(), Complex64::new(2., 0.));
+        assert_eq!(a.rank(), 2);
+
+        let inv_a = a.inverse().unwrap();
+        assert_eq!(a.clone() * inv_a, Matrix::<Complex64, 2, 2>::ONE);
+
+        let inv_b = b.inverse().unwrap();
+        let prod = b * inv_b;
+        for r in 0..2 {
+            for c in 0..2 {
+                let expected = if r == c { Complex64::ONE } else { Complex64::ZERO };
+                assert_approx_eq!(prod[(r, c)], expected, 1e-12);
+            }
+        }
+
+        // Complex32 matrix row_echelon & singular inverse
+        let s = Matrix::from([
+            [Complex32::new(1., 1.), Complex32::new(2., 2.)],
+            [Complex32::new(2., 2.), Complex32::new(4., 4.)],
+        ]);
+        assert_eq!(s.rank(), 1);
+        assert!(s.inverse().is_err());
+    }
 }

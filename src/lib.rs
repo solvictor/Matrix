@@ -1,8 +1,21 @@
-mod complex;
-mod matrix;
-mod vector;
+#[cfg(test)]
+macro_rules! assert_approx_eq {
+    ($left:expr, $right:expr, $eps:expr $(,)?) => {{
+        let (left, right, eps) = ($left, $right, $eps);
+        let diff = crate::Field::abs(left - right);
+        assert!(
+            diff < eps,
+            "assertion failed: `(left ~= right)`\n  left: `{left:?}`\n right: `{right:?}`\n  diff: `{diff:?}`\n   eps: `{eps:?}`"
+        );
+    }};
+}
+
+pub mod complex;
+pub mod matrix;
+pub mod vector;
 
 use crate::matrix::Matrix;
+pub use complex::{Complex, Complex32, Complex64};
 use std::{fmt::Debug, iter::Sum, ops::*};
 
 pub trait Zero: PartialEq + Sized {
@@ -24,16 +37,12 @@ pub trait Sqrt {
 pub trait Field:
     Add<Output = Self>
     + AddAssign
-    + Add
     + Sub<Output = Self>
     + SubAssign
-    + Sub
     + Mul<Output = Self>
     + MulAssign
-    + Mul
     + Div<Output = Self>
     + DivAssign
-    + Div
     + Neg<Output = Self>
     + Sum<Self>
     + Zero
@@ -41,7 +50,6 @@ pub trait Field:
     + Sqrt
     + Debug
     + PartialEq
-    + PartialOrd
     + Copy
 {
     type Real: Zero + Mul<Output = Self::Real> + Div<Output = Self::Real> + Sum + Sqrt + PartialOrd;
@@ -51,6 +59,8 @@ pub trait Field:
     fn abs(self) -> Self::Real;
 
     fn real_part(self) -> Self::Real;
+
+    fn conj(self) -> Self;
 }
 
 macro_rules! impl_field {
@@ -84,17 +94,20 @@ macro_rules! impl_field {
                 fn real_part(self) -> Self::Real {
                     self
                 }
+
+                fn conj(self) -> Self {
+                    self
+                }
             }
         )+
     };
 }
 
-impl_field!(f32, f64); // TODO complex <T: Field> and prime field
+impl_field!(f32, f64); // TODO prime field
 
 // TODO Test mains
 // TODO commutative operations (at least Mul)
 // TODO Remove dead code (will be used by mains)
-// TODO use num_complex::{Complex32 as c32, Complex64 as c64};
 
 #[allow(dead_code)]
 fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
@@ -146,6 +159,11 @@ mod tests {
                 0.5
             ),
             Matrix::from([[11., 5.5], [16.5, 22.]])
+        );
+
+        assert_eq!(
+            lerp(Complex32::new(0., 2.), Complex32::new(4., 6.), 0.5),
+            Complex32::new(2., 4.)
         );
     }
 }

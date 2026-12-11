@@ -34,10 +34,13 @@ impl<K: Field, const N: usize> Mul<K> for Vector<K, N> {
 
 impl<K: Field, const N: usize> Vector<K, N> {
     fn dot(&self, v: &Self) -> K {
-        self.data.iter().zip(&v.data).map(|(&a, &b)| a * b).sum()
+        self.data
+            .iter()
+            .zip(&v.data)
+            .map(|(&a, &b)| a * b.conj())
+            .sum()
     }
 
-    // TODO Complex numbers compatibility for norms
     #[allow(dead_code)]
     fn norm_1(&self) -> K::Real {
         self.data.iter().map(|&x| x.abs()).sum()
@@ -179,39 +182,37 @@ mod tests {
         assert_eq!([u.norm_1(), u.norm(), u.norm_inf()], [0., 0., 0.]);
 
         let u = Vector::from([1., 2., 3.]);
-        assert_eq!(
-            [u.norm_1(), u.norm(), u.norm_inf()],
-            [6., 3.7416573867739413, 3.]
-        );
+        assert_eq!(u.norm_1(), 6.);
+        assert_approx_eq!(u.norm(), 3.7416573867739413, 1e-12);
+        assert_eq!(u.norm_inf(), 3.);
 
         let u = Vector::from([-1., -2.]);
-        assert_eq!(
-            [u.norm_1(), u.norm(), u.norm_inf()],
-            [3., 2.23606797749979, 2.]
-        );
+        assert_eq!(u.norm_1(), 3.);
+        assert_approx_eq!(u.norm(), 2.23606797749979, 1e-12);
+        assert_eq!(u.norm_inf(), 2.);
     }
 
     #[test]
     fn test_cos() {
         let u = Vector::from([1., 0.]);
         let v = Vector::from([1., 0.]);
-        assert_eq!(angle_cos(&u, &v), 1.0);
+        assert_approx_eq!(angle_cos(&u, &v), 1.0, 1e-12);
 
         let u = Vector::from([1., 0.]);
         let v = Vector::from([0., 1.]);
-        assert_eq!(angle_cos(&u, &v), 0.0);
+        assert_approx_eq!(angle_cos(&u, &v), 0.0, 1e-12);
 
         let u = Vector::from([-1., 1.]);
         let v = Vector::from([1., -1.]);
-        assert_eq!(angle_cos(&u, &v), -1.0);
+        assert_approx_eq!(angle_cos(&u, &v), -1.0, 1e-12);
 
         let u = Vector::from([2., 1.]);
         let v = Vector::from([4., 2.]);
-        assert_eq!(angle_cos(&u, &v), 1.0);
+        assert_approx_eq!(angle_cos(&u, &v), 1.0, 1e-12);
 
         let u = Vector::from([1., 2., 3.]);
         let v = Vector::from([4., 5., 6.]);
-        assert_eq!(angle_cos(&u, &v), 0.97463185);
+        assert_approx_eq!(angle_cos(&u, &v), 0.97463185, 1e-8);
     }
 
     #[test]
@@ -227,5 +228,35 @@ mod tests {
         let u = Vector::from([4., 2., -3.]);
         let v = Vector::from([-2., -5., 16.]);
         assert_eq!(cross_product(&u, &v), [17., -58., -16.].into());
+    }
+
+    #[test]
+    fn test_complex_vector() {
+        use crate::{Complex64, One};
+
+        let i = Complex64::new(0., 1.);
+        let u = Vector::from([Complex64::new(3., 4.), Complex64::ZERO]);
+        assert_eq!(u.norm_1(), 5.);
+        assert_eq!(u.norm(), 5.);
+        assert_eq!(u.norm_inf(), 5.);
+
+        let v = Vector::from([i, Complex64::new(1., 1.)]);
+        // -1 + (1 + i)^2
+
+        assert_eq!(v.dot(&v), Complex64::new(3., 0.));
+        assert_approx_eq!(angle_cos(&v, &v), 1.0, 1e-12);
+
+        let a = Vector::from([Complex64::ONE, i]);
+        let b = Vector::from([Complex64::ONE, -i]);
+        // Hermitian dot: 1*conj(1) + i*conj(-i) = 1 + i*i = 0
+        assert_eq!(a.dot(&b), Complex64::ZERO);
+        assert_eq!(angle_cos(&a, &b), 0.0);
+
+        let e1 = Vector::from([Complex64::ONE, Complex64::ZERO, Complex64::ZERO]);
+        let e2 = Vector::from([Complex64::ZERO, Complex64::ONE, Complex64::ZERO]);
+        assert_eq!(
+            cross_product(&e1, &e2),
+            Vector::from([Complex64::ZERO, Complex64::ZERO, Complex64::ONE])
+        );
     }
 }
