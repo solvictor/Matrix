@@ -114,6 +114,12 @@ impl<T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>> Mul for Comp
     }
 }
 
+impl<T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>> MulAssign for Complex<T> {
+    fn mul_assign(&mut self, rhs: Self) {
+        *self = *self * rhs;
+    }
+}
+
 impl<T: Copy + Mul<Output = T>> Mul<T> for Complex<T> {
     type Output = Self;
 
@@ -122,12 +128,6 @@ impl<T: Copy + Mul<Output = T>> Mul<T> for Complex<T> {
             re: self.re * rhs,
             im: self.im * rhs,
         }
-    }
-}
-
-impl<T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>> MulAssign for Complex<T> {
-    fn mul_assign(&mut self, rhs: Self) {
-        *self = *self * rhs;
     }
 }
 
@@ -202,7 +202,7 @@ macro_rules! impl_complex_float {
                         let im_abs = ((modulus - self.re) / 2.).sqrt();
                         Self {
                             re: self.im.abs() / (2. * im_abs),
-                            im: if self.im < 0. { -im_abs } else { im_abs },
+                            im: im_abs.copysign(self.im),
                         }
                     }
                 }
@@ -297,7 +297,6 @@ mod tests {
         let huge = Complex64::new(1e200, 1e200);
         assert_eq!(huge / huge, Complex64::ONE);
 
-        // Complex32 division
         let c32 = Complex32::new(1., 2.);
         let d32 = Complex32::new(1., -1.);
         assert_approx_eq!(c32 / d32, Complex32::new(-0.5, 1.5), 1e-6);
@@ -308,7 +307,7 @@ mod tests {
         assert_eq!(Complex64::ZERO.sqrt(), Complex64::ZERO);
         assert_eq!(Complex64::new(4., 0.).sqrt(), Complex64::new(2., 0.));
         assert_eq!(Complex64::new(-1., 0.).sqrt(), Complex64::new(0., 1.));
-        assert_eq!(Complex64::new(-1., -0.0).sqrt(), Complex64::new(0., 1.));
+        assert_eq!(Complex64::new(-1., -0.0).sqrt(), Complex64::new(0., -1.));
         assert_eq!(Complex64::new(0., 2.).sqrt(), Complex64::new(1., 1.));
         assert_eq!(Complex64::new(0., -2.).sqrt(), Complex64::new(1., -1.));
         assert_eq!(Complex64::new(3., 4.).sqrt(), Complex64::new(2., 1.));
