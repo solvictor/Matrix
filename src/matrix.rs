@@ -5,19 +5,17 @@ use std::ops::*;
 use crate::vector::Vector;
 use crate::{Field, One, Zero};
 
-#[allow(dead_code)]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Matrix<K: Field, const H: usize, const W: usize> {
     data: [[K; W]; H],
 }
 
-#[allow(dead_code)]
 impl<K: Field, const N: usize> Matrix<K, N, N> {
-    fn trace(&self) -> K {
+    pub fn trace(&self) -> K {
         (0..N).map(|i| self.data[i][i]).sum()
     }
 
-    fn determinant(&self) -> K {
+    pub fn determinant(&self) -> K {
         let mut c = [0; N];
         let mut perm: [usize; N] = array::from_fn(|i| i);
         let mut parity = K::ONE;
@@ -51,7 +49,7 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
         sum
     }
 
-    fn inverse(&self) -> Result<Self, &str> {
+    pub fn inverse(&self) -> Result<Self, &str> {
         let mut a = self.clone();
         let mut inv = Matrix::<K, N, N>::ONE;
 
@@ -80,9 +78,8 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
     }
 }
 
-#[allow(dead_code)]
 impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
-    fn transpose(&self) -> Matrix<K, W, H> {
+    pub fn transpose(&self) -> Matrix<K, W, H> {
         array::from_fn(|i| array::from_fn(|j| self.data[j][i].conj())).into()
     }
 
@@ -111,7 +108,7 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
         }
     }
 
-    fn row_echelon(&self) -> Self {
+    pub fn row_echelon(&self) -> Self {
         let mut echeloned = self.clone();
         let mut pivot_col = 0;
 
@@ -144,12 +141,13 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
         echeloned
     }
 
-    fn rank(&self) -> usize {
+    pub fn rank(&self) -> usize {
         self.row_echelon()
             .data
             .iter()
-            .filter(|row| row.iter().any(|x| !x.is_zero()))
-            .count()
+            .enumerate()
+            .find_map(|(i, row)| row.iter().all(K::is_zero).then_some(i))
+            .unwrap_or(H)
     }
 }
 

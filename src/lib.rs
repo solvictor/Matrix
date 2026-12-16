@@ -1,8 +1,8 @@
-#[cfg(test)]
+#[macro_export]
 macro_rules! assert_approx_eq {
     ($left:expr, $right:expr, $eps:expr $(,)?) => {{
         let (left, right, eps) = ($left, $right, $eps);
-        let diff = crate::Field::abs(left - right);
+        let diff = $crate::Field::abs(left - right);
         assert!(
             diff < eps,
             "assertion failed: `(left ~= right)`\n  left: `{left:?}`\n right: `{right:?}`\n  diff: `{diff:?}`\n   eps: `{eps:?}`"
@@ -105,32 +105,21 @@ macro_rules! impl_field {
 
 impl_field!(f32, f64); // TODO prime field
 
-// TODO Test mains
-// TODO commutative operations (at least Mul)
-// TODO Remove dead code (will be used by mains)
-
-#[allow(dead_code)]
-fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
+pub fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
     u * (1. - t) + v * t
 }
 
 pub fn projection(fov: f32, ratio: f32, near: f32, far: f32) -> Matrix<f32, 4, 4> {
-    let fov = (fov.to_radians() / 2.).tan();
+    let f = 1. / (fov.to_radians() / 2.).tan();
     [
-        [1. / (ratio * fov), 0., 0., 0.],
-        [0., 1. / fov, 0., 0.],
-        [
-            0.,
-            0.,
-            (near + far) / (near - far),
-            (2. * near * far) / (near - far),
-        ],
+        [f / ratio, 0., 0., 0.],
+        [0., f, 0., 0.],
+        [0., 0., far / (near - far), (near * far) / (near - far)],
         [0., 0., -1., 0.],
     ]
     .into()
 }
 
-// TODO proection tests
 #[cfg(test)]
 mod tests {
     use crate::{matrix::Matrix, vector::Vector};
@@ -165,5 +154,18 @@ mod tests {
             lerp(Complex32::new(0., 2.), Complex32::new(4., 6.), 0.5),
             Complex32::new(2., 4.)
         );
+    }
+
+    #[test]
+    fn test_projection_depth_range() {
+        let near = 1.0_f32;
+        let far = 1000.0_f32;
+        let proj = projection(70.0, 16.0 / 9.0, near, far);
+
+        let near_clip = proj.clone() * Vector::from([0.0, 0.0, -near, 1.0]);
+        let far_clip = proj * Vector::from([0.0, 0.0, -far, 1.0]);
+
+        assert_approx_eq!(near_clip.data[2] / near_clip.data[3], 0.0, 1e-6);
+        assert_approx_eq!(far_clip.data[2] / far_clip.data[3], 1.0, 1e-6);
     }
 }

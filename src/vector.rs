@@ -33,7 +33,7 @@ impl<K: Field, const N: usize> Mul<K> for Vector<K, N> {
 }
 
 impl<K: Field, const N: usize> Vector<K, N> {
-    fn dot(&self, v: &Self) -> K {
+    pub fn dot(&self, v: &Self) -> K {
         self.data
             .iter()
             .zip(&v.data)
@@ -41,12 +41,11 @@ impl<K: Field, const N: usize> Vector<K, N> {
             .sum()
     }
 
-    #[allow(dead_code)]
-    fn norm_1(&self) -> K::Real {
+    pub fn norm_1(&self) -> K::Real {
         self.data.iter().map(|&x| x.abs()).sum()
     }
 
-    fn norm(&self) -> K::Real {
+    pub fn norm(&self) -> K::Real {
         self.data
             .iter()
             .map(|&x| x.abs_sqr())
@@ -54,8 +53,7 @@ impl<K: Field, const N: usize> Vector<K, N> {
             .sqrt()
     }
 
-    #[allow(dead_code)]
-    fn norm_inf(&self) -> K::Real {
+    pub fn norm_inf(&self) -> K::Real {
         self.data
             .iter()
             .map(|&x| x.abs())
@@ -80,8 +78,10 @@ impl<K: Field, const N: usize> Display for Vector<K, N> {
     }
 }
 
-#[allow(dead_code)]
-fn linear_combination<K: Field, const N: usize>(u: &[Vector<K, N>], coefs: &[K]) -> Vector<K, N> {
+pub fn linear_combination<K: Field, const N: usize>(
+    u: &[Vector<K, N>],
+    coefs: &[K],
+) -> Vector<K, N> {
     assert_eq!(
         u.len(),
         coefs.len(),
@@ -91,8 +91,7 @@ fn linear_combination<K: Field, const N: usize>(u: &[Vector<K, N>], coefs: &[K])
     array::from_fn(|i| u.iter().zip(coefs).map(|(v, &c)| v.data[i] * c).sum()).into()
 }
 
-#[allow(dead_code)]
-fn angle_cos<K: Field, const N: usize>(u: &Vector<K, N>, v: &Vector<K, N>) -> K::Real {
+pub fn angle_cos<K: Field, const N: usize>(u: &Vector<K, N>, v: &Vector<K, N>) -> K::Real {
     let norm_u = u.norm();
     let norm_v = v.norm();
 
@@ -103,8 +102,7 @@ fn angle_cos<K: Field, const N: usize>(u: &Vector<K, N>, v: &Vector<K, N>) -> K:
     u.dot(v).real_part() / (norm_u * norm_v)
 }
 
-#[allow(dead_code)]
-fn cross_product<K: Field>(u: &Vector<K, 3>, v: &Vector<K, 3>) -> Vector<K, 3> {
+pub fn cross_product<K: Field>(u: &Vector<K, 3>, v: &Vector<K, 3>) -> Vector<K, 3> {
     [
         u.data[1] * v.data[2] - u.data[2] * v.data[1],
         u.data[2] * v.data[0] - u.data[0] * v.data[2],

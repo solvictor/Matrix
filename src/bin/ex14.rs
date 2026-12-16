@@ -1,35 +1,50 @@
 use matrix::projection;
-use std::{
-    fs::{self},
-    path::{Path, PathBuf},
-};
+use std::{error::Error, fs, io, path::Path, process::Command};
 
-fn main() -> Result<(), std::io::Error> {
+fn main() -> Result<(), Box<dyn Error>> {
+    let display_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("matrix_display");
+    let display_executable = display_dir.join("display");
+    if !display_executable.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "matrix_display/display was not found. Please download the matrix_display directory from the project repository and place it next to the project.",
+        )
+        .into());
+    }
+
     let proj = projection(70., 1., 1., 1000.);
     let lines = format!(
         "{}, {}, {}, {}\n{}, {}, {}, {}\n{}, {}, {}, {}\n{}, {}, {}, {}",
         proj[(0, 0)],
-        proj[(0, 1)],
-        proj[(0, 2)],
-        proj[(0, 3)],
         proj[(1, 0)],
-        proj[(1, 1)],
-        proj[(1, 2)],
-        proj[(1, 3)],
         proj[(2, 0)],
-        proj[(2, 1)],
-        proj[(2, 2)],
-        proj[(2, 3)],
         proj[(3, 0)],
+        proj[(0, 1)],
+        proj[(1, 1)],
+        proj[(2, 1)],
         proj[(3, 1)],
+        proj[(0, 2)],
+        proj[(1, 2)],
+        proj[(2, 2)],
         proj[(3, 2)],
+        proj[(0, 3)],
+        proj[(1, 3)],
+        proj[(2, 3)],
         proj[(3, 3)],
     );
-    println!("{lines}");
-    let mut proj_path = PathBuf::from("./proj");
-    let display_path = Path::new("./matrix_display");
-    if display_path.exists() {
-        proj_path = display_path.join(proj_path);
+    fs::write(display_dir.join("proj"), lines)?;
+
+    let status = Command::new("env")
+        .args(["-u", "WAYLAND_DISPLAY", "./display"])
+        .current_dir(display_dir)
+        .status()?;
+
+    if !status.success() {
+        return Err(io::Error::other(format!(
+            "matrix_display/display exited with status {status}"
+        ))
+        .into());
     }
-    fs::write(proj_path, lines)
+
+    Ok(())
 }
