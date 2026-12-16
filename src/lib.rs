@@ -103,7 +103,7 @@ macro_rules! impl_field {
     };
 }
 
-impl_field!(f32, f64); // TODO prime field
+impl_field!(f32, f64);
 
 pub fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
     u * (1. - t) + v * t
