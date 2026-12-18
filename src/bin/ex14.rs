@@ -39,12 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .current_dir(display_dir)
         .status()?;
 
-    if !status.success() {
-        return Err(io::Error::other(format!(
-            "matrix_display/display exited with status {status}"
-        ))
-        .into());
-    }
-
-    Ok(())
+    status
+        .success()
+        .ok_or(format!("matrix_display/display exited with status {status}").into())
 }
