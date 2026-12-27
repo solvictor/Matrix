@@ -12,6 +12,26 @@ macro_rules! assert_approx_eq {
 
 // TODO Check complexities
 
+#[macro_export]
+macro_rules! c32 {
+    ($re:expr, $im:expr $(,)?) => {
+        $crate::Complex32::new($re, $im)
+    };
+    ($re:expr $(,)?) => {
+        $crate::Complex32::new($re, 0.)
+    };
+}
+
+#[macro_export]
+macro_rules! c64 {
+    ($re:expr, $im:expr $(,)?) => {
+        $crate::Complex64::new($re, $im)
+    };
+    ($re:expr $(,)?) => {
+        $crate::Complex64::new($re, 0.)
+    };
+}
+
 pub mod complex;
 pub mod matrix;
 pub mod vector;
@@ -161,36 +181,24 @@ mod tests {
             Matrix::from([[11., 5.5], [16.5, 22.]])
         );
 
+        assert_eq!(lerp(c32!(0., 2.), c32!(4., 6.), 0.5), c32!(2., 4.));
+
         assert_eq!(
-            lerp(Complex32::new(0., 2.), Complex32::new(4., 6.), 0.5),
-            Complex32::new(2., 4.)
+            lerp(
+                Vector::from([c32!(0., 2.), c32!(2., 0.)]),
+                Vector::from([c32!(4., 6.), c32!(6., 4.)]),
+                0.5
+            ),
+            Vector::from([c32!(2., 4.), c32!(4., 2.)])
         );
 
         assert_eq!(
             lerp(
-                Vector::from([Complex32::new(0., 2.), Complex32::new(2., 0.)]),
-                Vector::from([Complex32::new(4., 6.), Complex32::new(6., 4.)]),
+                Matrix::from([[c32!(0., 2.), c32!(2., 0.)], [c32!(4., 2.), c32!(0., 0.)]]),
+                Matrix::from([[c32!(4., 6.), c32!(6., 4.)], [c32!(0., 6.), c32!(2., 4.)]]),
                 0.5
             ),
-            Vector::from([Complex32::new(2., 4.), Complex32::new(4., 2.)])
-        );
-
-        assert_eq!(
-            lerp(
-                Matrix::from([
-                    [Complex32::new(0., 2.), Complex32::new(2., 0.)],
-                    [Complex32::new(4., 2.), Complex32::new(0., 0.)],
-                ]),
-                Matrix::from([
-                    [Complex32::new(4., 6.), Complex32::new(6., 4.)],
-                    [Complex32::new(0., 6.), Complex32::new(2., 4.)],
-                ]),
-                0.5
-            ),
-            Matrix::from([
-                [Complex32::new(2., 4.), Complex32::new(4., 2.)],
-                [Complex32::new(2., 4.), Complex32::new(1., 2.)],
-            ])
+            Matrix::from([[c32!(2., 4.), c32!(4., 2.)], [c32!(2., 4.), c32!(1., 2.)]])
         );
     }
 

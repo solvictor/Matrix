@@ -15,7 +15,6 @@ pub struct Complex<T> {
 pub type Complex32 = Complex<f32>;
 pub type Complex64 = Complex<f64>;
 
-// TODO add two macro c32! and c64! to replace all the ::new of complex numbers
 impl<T> Complex<T> {
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }
@@ -253,54 +252,51 @@ mod tests {
 
     #[test]
     fn test_complex_basics_and_display() {
-        let a = Complex64::new(3., -2.);
+        let a = c64!(3., -2.);
         let b: Complex64 = (3., -2.).into();
         let r = Complex64::from(5.);
 
         assert_eq!(a, b);
-        assert_eq!(r, Complex64::new(5., 0.));
-        assert_eq!(a.conj(), Complex64::new(3., 2.));
+        assert_eq!(r, c64!(5., 0.));
+        assert_eq!(a.conj(), c64!(3., 2.));
         assert_eq!(format!("{a}"), "3 - 2i");
         assert_eq!(format!("{}", a.conj()), "3 + 2i");
         assert!(Complex64::ZERO.is_zero());
-        assert_eq!(Complex64::ONE, Complex64::new(1., 0.));
+        assert_eq!(Complex64::ONE, c64!(1., 0.));
     }
 
     #[test]
     fn test_complex_arithmetic() {
-        let mut c = Complex64::new(3., 2.);
-        let d = Complex64::new(5., -3.);
+        let mut c = c64!(3., 2.);
+        let d = c64!(5., -3.);
 
-        assert_eq!(c + d, Complex64::new(8., -1.));
-        assert_eq!(c - d, Complex64::new(-2., 5.));
-        assert_eq!(c * d, Complex64::new(21., 1.));
-        assert_eq!(c * 2., Complex64::new(6., 4.));
-        assert_eq!(-c, Complex64::new(-3., -2.));
+        assert_eq!(c + d, c64!(8., -1.));
+        assert_eq!(c - d, c64!(-2., 5.));
+        assert_eq!(c * d, c64!(21., 1.));
+        assert_eq!(c * 2., c64!(6., 4.));
+        assert_eq!(-c, c64!(-3., -2.));
         assert_eq!(
             [c, d, Complex64::ONE].into_iter().sum::<Complex64>(),
-            Complex64::new(9., -1.)
+            c64!(9., -1.)
         );
 
         c += d;
-        assert_eq!(c, Complex64::new(8., -1.));
+        assert_eq!(c, c64!(8., -1.));
         c -= d;
-        assert_eq!(c, Complex64::new(3., 2.));
+        assert_eq!(c, c64!(3., 2.));
         c *= d;
-        assert_eq!(c, Complex64::new(21., 1.));
+        assert_eq!(c, c64!(21., 1.));
     }
 
     #[test]
     fn test_complex_division() {
-        let one_plus_i = Complex64::new(1., 1.);
+        let one_plus_i = c64!(1., 1.);
         assert_eq!(one_plus_i / one_plus_i, Complex64::ONE);
-        assert_eq!(
-            Complex64::ONE / Complex64::new(0., 1.),
-            Complex64::new(0., -1.)
-        );
+        assert_eq!(Complex64::ONE / c64!(0., 1.), c64!(0., -1.));
 
-        let c = Complex64::new(3., 2.);
-        let d = Complex64::new(5., -3.);
-        let expected = Complex64::new(9. / 34., 19. / 34.);
+        let c = c64!(3., 2.);
+        let d = c64!(5., -3.);
+        let expected = c64!(9. / 34., 19. / 34.);
         assert_approx_eq!(c / d, expected, 1e-12);
 
         let mut assign = c;
@@ -308,35 +304,35 @@ mod tests {
         assert_approx_eq!(assign, expected, 1e-12);
 
         // Large magnitudes that would overflow naive |rhs|^2
-        let huge = Complex64::new(1e200, 1e200);
+        let huge = c64!(1e200, 1e200);
         assert_eq!(huge / huge, Complex64::ONE);
 
-        let c32 = Complex32::new(1., 2.);
-        let d32 = Complex32::new(1., -1.);
-        assert_approx_eq!(c32 / d32, Complex32::new(-0.5, 1.5), 1e-6);
+        let c32 = c32!(1., 2.);
+        let d32 = c32!(1., -1.);
+        assert_approx_eq!(c32 / d32, c32!(-0.5, 1.5), 1e-6);
     }
 
     #[test]
     fn test_complex_sqrt_and_field() {
         assert_eq!(Complex64::ZERO.sqrt(), Complex64::ZERO);
-        assert_eq!(Complex64::new(4., 0.).sqrt(), Complex64::new(2., 0.));
-        assert_eq!(Complex64::new(-1., 0.).sqrt(), Complex64::new(0., 1.));
-        assert_eq!(Complex64::new(-1., -0.).sqrt(), Complex64::new(0., -1.));
-        assert_eq!(Complex64::new(0., 2.).sqrt(), Complex64::new(1., 1.));
-        assert_eq!(Complex64::new(0., -2.).sqrt(), Complex64::new(1., -1.));
-        assert_eq!(Complex64::new(3., 4.).sqrt(), Complex64::new(2., 1.));
-        assert_eq!(Complex64::new(-3., -4.).sqrt(), Complex64::new(1., -2.));
+        assert_eq!(c64!(4., 0.).sqrt(), c64!(2., 0.));
+        assert_eq!(c64!(-1., 0.).sqrt(), c64!(0., 1.));
+        assert_eq!(c64!(-1., -0.).sqrt(), c64!(0., -1.));
+        assert_eq!(c64!(0., 2.).sqrt(), c64!(1., 1.));
+        assert_eq!(c64!(0., -2.).sqrt(), c64!(1., -1.));
+        assert_eq!(c64!(3., 4.).sqrt(), c64!(2., 1.));
+        assert_eq!(c64!(-3., -4.).sqrt(), c64!(1., -2.));
 
-        let near_neg_real = Complex64::new(-4., 1e-12);
+        let near_neg_real = c64!(-4., 1e-12);
         let root = near_neg_real.sqrt();
         assert_approx_eq!(root * root, near_neg_real, 1e-12);
 
-        let z = Complex64::new(3., 4.);
+        let z = c64!(3., 4.);
         assert_eq!(z.abs_sqr(), 25.);
         assert_eq!(z.abs(), 5.);
         assert_eq!(z.real_part(), 3.);
 
-        let huge = Complex64::new(3e200, 4e200);
+        let huge = c64!(3e200, 4e200);
         assert_approx_eq!(huge.abs(), 5e200, 1e186);
     }
 }

@@ -236,14 +236,14 @@ mod tests {
     fn test_complex_vector() {
         use crate::{Complex64, One};
 
-        let i = Complex64::new(0., 1.);
-        let u = Vector::from([Complex64::new(3., 4.), Complex64::ZERO]);
+        let i = c64!(0., 1.);
+        let u = Vector::from([c64!(3., 4.), Complex64::ZERO]);
         assert_eq!(u.norm_1(), 5.);
         assert_eq!(u.norm(), 5.);
         assert_eq!(u.norm_inf(), 5.);
 
-        let v = Vector::from([i, Complex64::new(1., 1.)]);
-        assert_eq!(v.dot(&v), Complex64::new(3., 0.));
+        let v = Vector::from([i, c64!(1., 1.)]);
+        assert_eq!(v.dot(&v), c64!(3., 0.));
         assert_approx_eq!(angle_cos(&v, &v), 1., 1e-12);
 
         let a = Vector::from([Complex64::ONE, i]);

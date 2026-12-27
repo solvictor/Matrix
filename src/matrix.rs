@@ -513,26 +513,16 @@ mod tests {
     fn test_complex_matrix() {
         use crate::{Complex32, Complex64};
 
-        let i = Complex64::new(0., 1.);
-        let a = Matrix::from([
-            [Complex64::ONE, i],
-            [Complex64::ZERO, Complex64::new(2., 0.)],
-        ]);
-        let b = Matrix::from([
-            [Complex64::new(1., 1.), Complex64::ZERO],
-            [i, Complex64::ONE],
-        ]);
+        let i = c64!(0., 1.);
+        let a = Matrix::from([[Complex64::ONE, i], [Complex64::ZERO, c64!(2., 0.)]]);
+        let b = Matrix::from([[c64!(1., 1.), Complex64::ZERO], [i, Complex64::ONE]]);
 
-        assert_eq!(a.trace(), Complex64::new(3., 0.));
+        assert_eq!(a.trace(), c64!(3., 0.));
         assert_eq!(
             a.transpose(),
-            [
-                [Complex64::ONE, Complex64::ZERO],
-                [-i, Complex64::new(2., 0.)]
-            ]
-            .into()
+            [[Complex64::ONE, Complex64::ZERO], [-i, c64!(2., 0.)]].into()
         );
-        assert_eq!(a.determinant(), Complex64::new(2., 0.));
+        assert_eq!(a.determinant(), c64!(2., 0.));
         assert_eq!(a.rank(), 2);
 
         let inv_a = a.inverse().unwrap();
@@ -551,10 +541,7 @@ mod tests {
             }
         }
 
-        let s = Matrix::from([
-            [Complex32::new(1., 1.), Complex32::new(2., 2.)],
-            [Complex32::new(2., 2.), Complex32::new(4., 4.)],
-        ]);
+        let s = Matrix::from([[c32!(1., 1.), c32!(2., 2.)], [c32!(2., 2.), c32!(4., 4.)]]);
         assert_eq!(s.rank(), 1);
         assert!(s.inverse().is_err());
         assert_eq!(s.determinant(), Complex32::ZERO);
@@ -577,9 +564,9 @@ mod tests {
         assert_eq!(m2.determinant(), 0.);
 
         // Complex singular matrix with non-exact floating-point rounding
-        let c1 = Complex32::new(3., 1.);
-        let c2 = Complex32::new(7., -2.);
-        let k = Complex32::new(0.3, 0.7);
+        let c1 = c32!(3., 1.);
+        let c2 = c32!(7., -2.);
+        let k = c32!(0.3, 0.7);
         let mc = Matrix::from([[c1, c2], [c1 * k, c2 * k]]);
         assert_eq!(mc.rank(), 1);
         assert!(mc.inverse().is_err());

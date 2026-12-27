@@ -1,5 +1,5 @@
 use matrix::{
-    Complex32, One, Zero, assert_approx_eq, lerp,
+    Complex32, One, Zero, assert_approx_eq, c32, lerp,
     matrix::Matrix,
     vector::{Vector, angle_cos, cross_product, linear_combination},
 };
@@ -7,7 +7,7 @@ use matrix::{
 fn main() {
     println!("=== Ex15: Complex Vector Spaces ===");
 
-    let i = Complex32::new(0., 1.);
+    let i = c32!(0., 1.);
 
     // Complex scaling: multiplying by i rotates 90 deg CCW
     let phase_vec = Vector::from([Complex32::ONE, i]);
@@ -15,7 +15,7 @@ fn main() {
     assert_eq!(rotated_phase, Vector::from([i, -Complex32::ONE]));
     assert_eq!(
         phase_vec.clone() + rotated_phase.clone(),
-        Vector::from([Complex32::new(1., 1.), Complex32::new(-1., 1.)])
+        Vector::from([c32!(1., 1.), c32!(-1., 1.)])
     );
     assert_eq!(
         phase_vec.clone() - phase_vec.clone(),
@@ -24,15 +24,12 @@ fn main() {
     println!("Multiplying [1, i] by i rotates each coordinate 90 deg CCW: {rotated_phase}");
 
     // Linear combination and lerp over C
-    let u = Vector::from([Complex32::new(3., 4.), Complex32::ZERO]);
-    let v = Vector::from([Complex32::new(1., 2.), i]);
+    let u = Vector::from([c32!(3., 4.), Complex32::ZERO]);
+    let v = Vector::from([c32!(1., 2.), i]);
     let comb = linear_combination(&[u.clone(), v.clone()], &[Complex32::ONE, -i]);
-    assert_eq!(comb, Vector::from([Complex32::new(5., 3.), Complex32::ONE]));
+    assert_eq!(comb, Vector::from([c32!(5., 3.), Complex32::ONE]));
     let mid_vec = lerp(u.clone(), v.clone(), 0.5);
-    assert_eq!(
-        mid_vec,
-        Vector::from([Complex32::new(2., 3.), Complex32::new(0., 0.5)])
-    );
+    assert_eq!(mid_vec, Vector::from([c32!(2., 3.), c32!(0., 0.5)]));
     println!("Complex linear combination: {comb}");
     println!("Complex midpoint lerp:      {mid_vec}");
 
@@ -68,8 +65,8 @@ fn main() {
     // Unitary matrix: U* * U == I and preserves norm
     let inv_sqrt2 = f32::powf(2., -0.5);
     let unitary = Matrix::from([
-        [Complex32::new(inv_sqrt2, 0.), Complex32::new(0., inv_sqrt2)],
-        [Complex32::new(0., inv_sqrt2), Complex32::new(inv_sqrt2, 0.)],
+        [c32!(inv_sqrt2, 0.), c32!(0., inv_sqrt2)],
+        [c32!(0., inv_sqrt2), c32!(inv_sqrt2, 0.)],
     ]);
     let u_star = unitary.transpose();
     let prod = u_star.clone() * unitary.clone();
@@ -92,21 +89,18 @@ fn main() {
     );
 
     // Matrix operations over C
-    let m = Matrix::from([
-        [Complex32::new(1., 1.), i],
-        [Complex32::ZERO, Complex32::new(2., 0.)],
-    ]);
+    let m = Matrix::from([[c32!(1., 1.), i], [Complex32::ZERO, c32!(2., 0.)]]);
     let lerped_m = lerp(Matrix::<Complex32, 2, 2>::ONE, m.clone(), 0.5);
     assert_eq!(
         lerped_m,
         Matrix::from([
-            [Complex32::new(1., 0.5), Complex32::new(0., 0.5)],
-            [Complex32::ZERO, Complex32::new(1.5, 0.)],
+            [c32!(1., 0.5), c32!(0., 0.5)],
+            [Complex32::ZERO, c32!(1.5, 0.)],
         ])
     );
-    assert_eq!(m.trace(), Complex32::new(3., 1.));
+    assert_eq!(m.trace(), c32!(3., 1.));
     assert_eq!(m.row_echelon(), Matrix::<Complex32, 2, 2>::ONE);
-    assert_approx_eq!(m.determinant(), Complex32::new(2., 2.), 1e-6);
+    assert_approx_eq!(m.determinant(), c32!(2., 2.), 1e-6);
     assert_eq!(m.rank(), 2);
 
     let inv_m = m.inverse().expect("m must be invertible");
