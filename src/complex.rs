@@ -15,6 +15,7 @@ pub struct Complex<T> {
 pub type Complex32 = Complex<f32>;
 pub type Complex64 = Complex<f64>;
 
+// TODO add two macro c32! and c64! to replace all the ::new of complex numbers
 impl<T> Complex<T> {
     pub const fn new(re: T, im: T) -> Self {
         Self { re, im }
@@ -154,7 +155,7 @@ macro_rules! impl_complex_float {
             impl Complex<$t> {
                 // Use Smith's algorithm to avoid intermediate overflow/underflow in |rhs|^2.
                 fn div_impl(self, rhs: Self) -> Self {
-                    if rhs.re.abs() >= rhs.im.abs() {
+                    if Field::abs(rhs.re) >= Field::abs(rhs.im) {
                         let r = rhs.im / rhs.re;
                         let denom = rhs.re + rhs.im * r;
                         Self {
@@ -193,16 +194,20 @@ macro_rules! impl_complex_float {
                     }
                     let modulus = self.abs();
                     if self.re >= 0. {
-                        let re = ((modulus + self.re) / 2.).sqrt();
+                        let re = Sqrt::sqrt((modulus + self.re) / 2.);
                         Self {
                             re,
                             im: self.im / (2. * re),
                         }
                     } else {
-                        let im_abs = ((modulus - self.re) / 2.).sqrt();
+                        let im_abs = Sqrt::sqrt((modulus - self.re) / 2.);
                         Self {
-                            re: self.im.abs() / (2. * im_abs),
-                            im: im_abs.copysign(self.im),
+                            re: Field::abs(self.im) / (2. * im_abs),
+                            im: if self.im.is_sign_negative() {
+                                -im_abs
+                            } else {
+                                im_abs
+                            },
                         }
                     }
                 }
@@ -210,13 +215,22 @@ macro_rules! impl_complex_float {
 
             impl Field for Complex<$t> {
                 type Real = $t;
+                const EPS: Self::Real = <$t as Field>::EPS;
 
                 fn abs_sqr(self) -> Self::Real {
                     self.re * self.re + self.im * self.im
                 }
 
                 fn abs(self) -> Self::Real {
-                    self.re.hypot(self.im)
+                    let a = Field::abs(self.re);
+                    let b = Field::abs(self.im);
+                    let (hi, lo) = if a >= b { (a, b) } else { (b, a) };
+                    if hi == 0. {
+                        0.
+                    } else {
+                        let r = lo / hi;
+                        hi * Sqrt::sqrt(1. + r * r)
+                    }
                 }
 
                 fn real_part(self) -> Self::Real {
@@ -241,7 +255,7 @@ mod tests {
     fn test_complex_basics_and_display() {
         let a = Complex64::new(3., -2.);
         let b: Complex64 = (3., -2.).into();
-        let r: Complex64 = 5.0.into();
+        let r = Complex64::from(5.);
 
         assert_eq!(a, b);
         assert_eq!(r, Complex64::new(5., 0.));
@@ -307,7 +321,7 @@ mod tests {
         assert_eq!(Complex64::ZERO.sqrt(), Complex64::ZERO);
         assert_eq!(Complex64::new(4., 0.).sqrt(), Complex64::new(2., 0.));
         assert_eq!(Complex64::new(-1., 0.).sqrt(), Complex64::new(0., 1.));
-        assert_eq!(Complex64::new(-1., -0.0).sqrt(), Complex64::new(0., -1.));
+        assert_eq!(Complex64::new(-1., -0.).sqrt(), Complex64::new(0., -1.));
         assert_eq!(Complex64::new(0., 2.).sqrt(), Complex64::new(1., 1.));
         assert_eq!(Complex64::new(0., -2.).sqrt(), Complex64::new(1., -1.));
         assert_eq!(Complex64::new(3., 4.).sqrt(), Complex64::new(2., 1.));

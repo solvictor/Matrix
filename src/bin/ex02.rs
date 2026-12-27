@@ -1,19 +1,36 @@
-use matrix::{lerp, matrix::Matrix, vector::Vector};
+use matrix::{assert_approx_eq, lerp, matrix::Matrix, vector::Vector};
 
 fn main() {
-    assert_eq!(lerp(0.0_f32, 1.0, 0.5), 0.5);
+    println!("=== Ex02: Linear Interpolation ===");
 
-    let u = Vector::from([2.0_f32, 1.0]);
-    let v = Vector::from([4.0_f32, 2.0]);
-    let vector_result = lerp(u, v, 0.3);
-    matrix::assert_approx_eq!(vector_result.data[0], 2.6, 1e-6);
-    matrix::assert_approx_eq!(vector_result.data[1], 1.3, 1e-6);
+    // Slide along the line from A to B
+    let a = Vector::from([0., 0.]);
+    let b = Vector::from([4., 2.]);
 
-    let a = Matrix::from([[2.0_f32, 1.0], [3.0, 4.0]]);
-    let b = Matrix::from([[20.0_f32, 10.0], [30.0, 40.0]]);
-    let matrix_result = lerp(a, b, 0.5);
-    assert_eq!(matrix_result, Matrix::from([[11.0, 5.5], [16.5, 22.0]]));
-    println!("Scalar interpolation: {}", lerp(0.0_f32, 1.0, 0.5));
-    println!("Vector interpolation:\n{vector_result}");
-    println!("Matrix interpolation:\n{matrix_result}");
+    let start = lerp(a.clone(), b.clone(), 0.);
+    let quarter = lerp(a.clone(), b.clone(), 0.25);
+    let midpoint = lerp(a.clone(), b.clone(), 0.5);
+    let end = lerp(a.clone(), b.clone(), 1.);
+    // Extrapolate past B
+    let beyond = lerp(a, b, 1.5);
+
+    assert_eq!(start, Vector::from([0., 0.]));
+    assert_eq!(quarter, Vector::from([1., 0.5]));
+    assert_eq!(midpoint, Vector::from([2., 1.]));
+    assert_eq!(end, Vector::from([4., 2.]));
+    assert_eq!(beyond, Vector::from([6., 3.]));
+    assert_approx_eq!(lerp(21., 42., 0.3), 27.3, 1e-6);
+
+    println!("t = 0.00 (start A):      {start}");
+    println!("t = 0.25 (quarter way):  {quarter}");
+    println!("t = 0.50 (midpoint):     {midpoint}");
+    println!("t = 1.00 (end B):        {end}");
+    println!("t = 1.50 (ray past B):   {beyond}");
+
+    // Interpolate between two scaling matrices
+    let identity = Matrix::from([[1., 0.], [0., 1.]]);
+    let scale3 = Matrix::from([[3., 0.], [0., 3.]]);
+    let halfway = lerp(identity, scale3, 0.5);
+    assert_eq!(halfway, Matrix::from([[2., 0.], [0., 2.]]));
+    println!("Matrix lerp halfway between I and 3I:\n{halfway}");
 }

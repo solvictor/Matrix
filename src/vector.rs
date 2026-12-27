@@ -24,10 +24,14 @@ impl<K: Field, const N: usize> Sub for Vector<K, N> {
     }
 }
 
-impl<K: Field, const N: usize> Mul<K> for Vector<K, N> {
+impl<K, S, const N: usize> Mul<S> for Vector<K, N>
+where
+    K: Field + Mul<S, Output = K>,
+    S: Copy,
+{
     type Output = Vector<K, N>;
 
-    fn mul(self, rhs: K) -> Self::Output {
+    fn mul(self, rhs: S) -> Self::Output {
         array::from_fn(|i| self.data[i] * rhs).into()
     }
 }
@@ -194,19 +198,19 @@ mod tests {
     fn test_cos() {
         let u = Vector::from([1., 0.]);
         let v = Vector::from([1., 0.]);
-        assert_approx_eq!(angle_cos(&u, &v), 1.0, 1e-12);
+        assert_approx_eq!(angle_cos(&u, &v), 1., 1e-12);
 
         let u = Vector::from([1., 0.]);
         let v = Vector::from([0., 1.]);
-        assert_approx_eq!(angle_cos(&u, &v), 0.0, 1e-12);
+        assert_approx_eq!(angle_cos(&u, &v), 0., 1e-12);
 
         let u = Vector::from([-1., 1.]);
         let v = Vector::from([1., -1.]);
-        assert_approx_eq!(angle_cos(&u, &v), -1.0, 1e-12);
+        assert_approx_eq!(angle_cos(&u, &v), -1., 1e-12);
 
         let u = Vector::from([2., 1.]);
         let v = Vector::from([4., 2.]);
-        assert_approx_eq!(angle_cos(&u, &v), 1.0, 1e-12);
+        assert_approx_eq!(angle_cos(&u, &v), 1., 1e-12);
 
         let u = Vector::from([1., 2., 3.]);
         let v = Vector::from([4., 5., 6.]);
@@ -240,12 +244,12 @@ mod tests {
 
         let v = Vector::from([i, Complex64::new(1., 1.)]);
         assert_eq!(v.dot(&v), Complex64::new(3., 0.));
-        assert_approx_eq!(angle_cos(&v, &v), 1.0, 1e-12);
+        assert_approx_eq!(angle_cos(&v, &v), 1., 1e-12);
 
         let a = Vector::from([Complex64::ONE, i]);
         let b = Vector::from([Complex64::ONE, -i]);
         assert_eq!(a.dot(&b), Complex64::ZERO);
-        assert_eq!(angle_cos(&a, &b), 0.0);
+        assert_eq!(angle_cos(&a, &b), 0.);
 
         let e1 = Vector::from([Complex64::ONE, Complex64::ZERO, Complex64::ZERO]);
         let e2 = Vector::from([Complex64::ZERO, Complex64::ONE, Complex64::ZERO]);

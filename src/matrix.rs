@@ -16,37 +16,32 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
     }
 
     pub fn determinant(&self) -> K {
-        let mut c = [0; N];
-        let mut perm: [usize; N] = array::from_fn(|i| i);
-        let mut parity = K::ONE;
-        let mut sum = (0..N)
-            .map(|i| self.data[perm[i]][i])
-            .fold(K::ONE, |product, value| product * value);
+        let mut a = self.clone();
+        let mut det = K::ONE;
 
-        let mut i = 0;
-        while i < N {
-            if c[i] < i {
-                if i & 1 == 0 {
-                    perm.swap(0, i);
-                } else {
-                    perm.swap(c[i], i);
+        for col in 0..N {
+            let Some(pivot_row) = a.find_pivot(col, col) else {
+                return K::ZERO;
+            };
+
+            if pivot_row != col {
+                a.swap_rows(col, pivot_row);
+                det = -det;
+            }
+
+            let pivot = a.data[col][col];
+            det *= pivot;
+
+            for r in (col + 1)..N {
+                let factor = a.data[r][col] / pivot;
+                for c in (col + 1)..N {
+                    let val = a.data[col][c];
+                    a.data[r][c] -= factor * val;
                 }
-
-                parity = -parity;
-
-                sum += parity
-                    * (0..N)
-                        .map(|i| self.data[perm[i]][i])
-                        .fold(K::ONE, |product, value| product * value);
-
-                c[i] += 1;
-                i = 0;
-            } else {
-                c[i] = 0;
-                i += 1;
             }
         }
-        sum
+
+        det
     }
 
     pub fn inverse(&self) -> Result<Self, &str> {
@@ -63,13 +58,17 @@ impl<K: Field, const N: usize> Matrix<K, N, N> {
 
             let divisor = a.data[col][col];
             a.scale_row(col, divisor);
+            a.data[col][col] = K::ONE;
             inv.scale_row(col, divisor);
 
             for r in 0..N {
                 if r != col {
                     let factor = a.data[r][col];
-                    a.sub_scaled_row(r, col, factor);
-                    inv.sub_scaled_row(r, col, factor);
+                    if !factor.is_zero() {
+                        a.sub_scaled_row(r, col, factor);
+                        inv.sub_scaled_row(r, col, factor);
+                    }
+                    a.data[r][col] = K::ZERO;
                 }
             }
         }
@@ -85,7 +84,11 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
 
     #[inline(always)]
     fn find_pivot(&self, row: usize, col: usize) -> Option<usize> {
-        (row..H).find(|&r| !self.data[r][col].is_zero())
+        (row..H)
+            .map(|r| (r, self.data[r][col].abs()))
+            .filter(|&(_, mag)| mag > K::EPS)
+            .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+            .map(|(r, _)| r)
     }
 
     #[inline(always)]
@@ -119,7 +122,12 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
                 }
                 match echeloned.find_pivot(row, pivot_col) {
                     Some(p) => break p,
-                    None => pivot_col += 1,
+                    None => {
+                        for r in &mut echeloned.data[row..] {
+                            r[pivot_col] = K::ZERO;
+                        }
+                        pivot_col += 1;
+                    }
                 }
             };
 
@@ -127,11 +135,15 @@ impl<K: Field, const H: usize, const W: usize> Matrix<K, H, W> {
 
             let divisor = echeloned.data[row][pivot_col];
             echeloned.scale_row(row, divisor);
+            echeloned.data[row][pivot_col] = K::ONE;
 
             for j in 0..H {
                 if j != row {
                     let hold = echeloned.data[j][pivot_col];
-                    echeloned.sub_scaled_row(j, row, hold);
+                    if !hold.is_zero() {
+                        echeloned.sub_scaled_row(j, row, hold);
+                    }
+                    echeloned.data[j][pivot_col] = K::ZERO;
                 }
             }
 
@@ -185,10 +197,14 @@ impl<K: Field, const H: usize, const W: usize> Sub for Matrix<K, H, W> {
     }
 }
 
-impl<K: Field, const H: usize, const W: usize> Mul<K> for Matrix<K, H, W> {
+impl<K, S, const H: usize, const W: usize> Mul<S> for Matrix<K, H, W>
+where
+    K: Field + Mul<S, Output = K>,
+    S: Copy,
+{
     type Output = Matrix<K, H, W>;
 
-    fn mul(self, rhs: K) -> Self::Output {
+    fn mul(self, rhs: S) -> Self::Output {
         array::from_fn(|i| array::from_fn(|j| self.data[i][j] * rhs)).into()
     }
 }
@@ -261,6 +277,12 @@ mod tests {
             mat1 * 5.,
             [[5., 10., 15.], [20., 25., 30.], [35., 40., 45.]].into()
         );
+
+        let a = Matrix::from([[2.]]);
+        let b = Matrix::from([[3.]]);
+        assert_eq!(a.clone() + b.clone(), [[5.]].into());
+        assert_eq!(a.clone() - b, [[-1.]].into());
+        assert_eq!(a * 4., [[8.]].into());
     }
 
     #[test]
@@ -280,6 +302,10 @@ mod tests {
         let u = Matrix::from([[1., 2.], [3., 4.], [5., 6.]]);
         let v = Vector::from([7., 8.]);
         assert_eq!(u * v, [23., 53., 83.].into());
+
+        let u = Matrix::from([[3.]]);
+        let v = Vector::from([4.]);
+        assert_eq!(u * v, [12.].into());
     }
 
     #[test]
@@ -299,6 +325,10 @@ mod tests {
         let u = Matrix::from([[1., 2., 3.], [4., 5., 6.]]);
         let v = Matrix::from([[10., 11.], [20., 21.], [30., 31.]]);
         assert_eq!(u * v, [[140., 146.], [320., 335.]].into());
+
+        let u = Matrix::from([[3.]]);
+        let v = Matrix::from([[4.]]);
+        assert_eq!(u * v, [[12.]].into());
     }
 
     #[test]
@@ -311,6 +341,9 @@ mod tests {
 
         let u = Matrix::from([[-2., -8., 4.], [1., -23., 4.], [0., 6., 4.]]);
         assert_eq!(u.trace(), -21.);
+
+        let u = Matrix::from([[5.]]);
+        assert_eq!(u.trace(), 5.);
     }
 
     #[test]
@@ -325,6 +358,9 @@ mod tests {
         let u = Matrix::from([[1., 2.], [3., 4.], [5., 6.]]);
         assert_eq!(u.transpose(), [[1., 3., 5.], [2., 4., 6.]].into());
         assert_eq!(u.transpose().transpose(), u);
+
+        let u = Matrix::from([[5.]]);
+        assert_eq!(u.transpose(), [[5.]].into());
     }
 
     #[test]
@@ -346,21 +382,34 @@ mod tests {
             [4., 2.5, 20., 4., -4.],
             [8., 5., 1., 4., 17.],
         ]);
-        assert_eq!(
-            u.row_echelon(),
-            [
-                [1., 0.625, 0., 0., -12.166666666666668],
-                [0., 0., 1., 0., -3.666666666666667],
-                [0., 0., 0., 1., 29.500000000000004]
-            ]
-            .into()
-        );
+        let actual = u.row_echelon();
+        let expected: Matrix<f64, 3, 5> = [
+            [1., 0.625, 0., 0., -73. / 6.],
+            [0., 0., 1., 0., -11. / 3.],
+            [0., 0., 0., 1., 29.5],
+        ]
+        .into();
+        for r in 0..3 {
+            for c in 0..5 {
+                assert_approx_eq!(actual[(r, c)], expected[(r, c)], 1e-12);
+            }
+        }
 
         let u = Matrix::from([[2., 1., -1., 8.], [-3., -1., 2., -11.], [-2., 1., 2., -3.]]);
-        assert_eq!(
-            u.row_echelon(),
-            [[1., 0., 0., 2.], [0., 1., 0., 3.], [0., 0., 1., -1.]].into()
-        );
+        let actual = u.row_echelon();
+        let expected: Matrix<f64, 3, 4> =
+            [[1., 0., 0., 2.], [0., 1., 0., 3.], [0., 0., 1., -1.]].into();
+        for r in 0..3 {
+            for c in 0..4 {
+                assert_approx_eq!(actual[(r, c)], expected[(r, c)], 1e-12);
+            }
+        }
+
+        let u = Matrix::from([[5.]]);
+        assert_eq!(u.row_echelon(), [[1.]].into());
+
+        let u = Matrix::from([[0.]]);
+        assert_eq!(u.row_echelon(), [[0.]].into());
     }
 
     #[test]
@@ -390,7 +439,13 @@ mod tests {
             [-4., 4., -6., 2., 7., -2.],
             [2., 1., 2., 4., -1., 8.],
         ]);
-        assert_eq!(u.determinant(), -6.);
+        assert_approx_eq!(u.determinant(), -6., 1e-12);
+
+        let u = Matrix::from([[5.]]);
+        assert_eq!(u.determinant(), 5.);
+
+        let u = Matrix::from([[0.]]);
+        assert_eq!(u.determinant(), 0.);
     }
 
     #[test]
@@ -428,6 +483,12 @@ mod tests {
 
         let u = Matrix::from([[2., 3.], [4., 6.]]);
         assert_matches!(u.inverse(), Err(_));
+
+        let u = Matrix::from([[5.]]);
+        assert_eq!(u.inverse(), Ok([[0.2]].into()));
+
+        let u = Matrix::from([[0.]]);
+        assert_matches!(u.inverse(), Err(_));
     }
 
     #[test]
@@ -440,6 +501,12 @@ mod tests {
 
         let u = Matrix::from([[8., 5., -2.], [4., 7., 20.], [7., 6., 1.], [21., 18., 7.]]);
         assert_eq!(u.rank(), 3);
+
+        let u = Matrix::from([[5.]]);
+        assert_eq!(u.rank(), 1);
+
+        let u = Matrix::from([[0.]]);
+        assert_eq!(u.rank(), 0);
     }
 
     #[test]
@@ -490,5 +557,32 @@ mod tests {
         ]);
         assert_eq!(s.rank(), 1);
         assert!(s.inverse().is_err());
+        assert_eq!(s.determinant(), Complex32::ZERO);
+    }
+
+    #[test]
+    fn test_numerical_stability() {
+        use crate::Complex32;
+
+        // Exact integer singular f32 matrix: row2 = 2*row0 + 3*row1
+        let m1 = Matrix::from([[3_f32, 7., 11.], [13., 17., 19.], [45., 65., 79.]]);
+        assert_eq!(m1.rank(), 2);
+        assert!(m1.inverse().is_err());
+        assert_eq!(m1.determinant(), 0.);
+
+        // Non-dyadic float singular f32 matrix: row2 = row0 + row1
+        let m2 = Matrix::from([[0.3_f32, 0.7, 1.1], [0.2, 0.5, 0.9], [0.5, 1.2, 2.]]);
+        assert_eq!(m2.rank(), 2);
+        assert!(m2.inverse().is_err());
+        assert_eq!(m2.determinant(), 0.);
+
+        // Complex singular matrix with non-exact floating-point rounding
+        let c1 = Complex32::new(3., 1.);
+        let c2 = Complex32::new(7., -2.);
+        let k = Complex32::new(0.3, 0.7);
+        let mc = Matrix::from([[c1, c2], [c1 * k, c2 * k]]);
+        assert_eq!(mc.rank(), 1);
+        assert!(mc.inverse().is_err());
+        assert_eq!(mc.determinant(), Complex32::ZERO);
     }
 }

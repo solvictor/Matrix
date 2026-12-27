@@ -10,6 +10,8 @@ macro_rules! assert_approx_eq {
     }};
 }
 
+// TODO Check complexities
+
 pub mod complex;
 pub mod matrix;
 pub mod vector;
@@ -52,7 +54,15 @@ pub trait Field:
     + PartialEq
     + Copy
 {
-    type Real: Zero + Mul<Output = Self::Real> + Div<Output = Self::Real> + Sum + Sqrt + PartialOrd;
+    type Real: Zero
+        + Mul<Output = Self::Real>
+        + Div<Output = Self::Real>
+        + Sum
+        + Sqrt
+        + PartialOrd
+        + Copy;
+
+    const EPS: Self::Real;
 
     fn abs_sqr(self) -> Self::Real;
 
@@ -64,7 +74,7 @@ pub trait Field:
 }
 
 macro_rules! impl_field {
-    ( $($t:ty),+ ) => {
+    ( $($t:ty => $eps:expr),+ ) => {
         $(
             impl Zero for $t {
                 const ZERO: Self = 0.;
@@ -76,19 +86,20 @@ macro_rules! impl_field {
 
             impl Sqrt for $t {
                 fn sqrt(self) -> Self {
-                    self.sqrt()
+                    self.powf(0.5)
                 }
             }
 
             impl Field for $t {
                 type Real = $t;
+                const EPS: Self::Real = $eps;
 
                 fn abs_sqr(self) -> Self::Real {
                     self * self
                 }
 
                 fn abs(self) -> Self::Real {
-                    self.abs()
+                    if self < 0. { -self } else { self }
                 }
 
                 fn real_part(self) -> Self::Real {
@@ -103,14 +114,14 @@ macro_rules! impl_field {
     };
 }
 
-impl_field!(f32, f64);
+impl_field!(f32 => 1e-5, f64 => 1e-12);
 
 pub fn lerp<V: Mul<f32, Output = V> + Add<Output = V>>(u: V, v: V, t: f32) -> V {
     u * (1. - t) + v * t
 }
 
 pub fn projection(fov: f32, ratio: f32, near: f32, far: f32) -> Matrix<f32, 4, 4> {
-    let f = 1. / (fov.to_radians() / 2.).tan();
+    let f = 1. / (fov * (std::f32::consts::PI / 360.)).tan();
     [
         [f / ratio, 0., 0., 0.],
         [0., f, 0., 0.],
@@ -154,18 +165,45 @@ mod tests {
             lerp(Complex32::new(0., 2.), Complex32::new(4., 6.), 0.5),
             Complex32::new(2., 4.)
         );
+
+        assert_eq!(
+            lerp(
+                Vector::from([Complex32::new(0., 2.), Complex32::new(2., 0.)]),
+                Vector::from([Complex32::new(4., 6.), Complex32::new(6., 4.)]),
+                0.5
+            ),
+            Vector::from([Complex32::new(2., 4.), Complex32::new(4., 2.)])
+        );
+
+        assert_eq!(
+            lerp(
+                Matrix::from([
+                    [Complex32::new(0., 2.), Complex32::new(2., 0.)],
+                    [Complex32::new(4., 2.), Complex32::new(0., 0.)],
+                ]),
+                Matrix::from([
+                    [Complex32::new(4., 6.), Complex32::new(6., 4.)],
+                    [Complex32::new(0., 6.), Complex32::new(2., 4.)],
+                ]),
+                0.5
+            ),
+            Matrix::from([
+                [Complex32::new(2., 4.), Complex32::new(4., 2.)],
+                [Complex32::new(2., 4.), Complex32::new(1., 2.)],
+            ])
+        );
     }
 
     #[test]
     fn test_projection_depth_range() {
-        let near = 1.0_f32;
-        let far = 1000.0_f32;
-        let proj = projection(70.0, 16.0 / 9.0, near, far);
+        let near = 1.;
+        let far = 1000.;
+        let proj = projection(70., 16. / 9., near, far);
 
-        let near_clip = proj.clone() * Vector::from([0.0, 0.0, -near, 1.0]);
-        let far_clip = proj * Vector::from([0.0, 0.0, -far, 1.0]);
+        let near_clip = proj.clone() * Vector::from([0., 0., -near, 1.]);
+        let far_clip = proj * Vector::from([0., 0., -far, 1.]);
 
-        assert_approx_eq!(near_clip.data[2] / near_clip.data[3], 0.0, 1e-6);
-        assert_approx_eq!(far_clip.data[2] / far_clip.data[3], 1.0, 1e-6);
+        assert_approx_eq!(near_clip.data[2] / near_clip.data[3], 0., 1e-6);
+        assert_approx_eq!(far_clip.data[2] / far_clip.data[3], 1., 1e-6);
     }
 }
